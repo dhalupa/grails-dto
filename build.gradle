@@ -1,101 +1,73 @@
 buildscript {
-    ext {
-        grailsVersion = project.grailsVersion
-    }
     repositories {
-        mavenLocal()
-        maven { url "https://repo.grails.org/grails/core" }
-        jcenter()
+        mavenCentral()
+        maven { url = 'https://repo.grails.org/grails/restricted' }
+        // Grails 8.0.0-RC1 is only in the Apache staging repository
+        maven { url = 'https://repository.apache.org/content/groups/staging' }
     }
-    dependencies {
-        classpath "org.grails:grails-gradle-plugin:$grailsVersion"
-
+    dependencies { // Not Published to Gradle Plugin Portal
+        classpath platform("org.apache.grails:grails-bom:$grailsVersion")
+        classpath "org.apache.grails:grails-gradle-plugins"
     }
 }
 
 plugins {
-    id "io.spring.dependency-management" version "0.5.4.RELEASE"
-
+    id "maven-publish"
+    id "idea"
+    id "eclipse"
 }
 
-version "0.6"
-group "org.grails.plugins"
+apply plugin: "org.apache.grails.gradle.grails-plugin"
 
-apply plugin: 'eclipse'
-apply plugin: 'idea'
-apply plugin: "spring-boot"
-apply plugin: "org.grails.grails-plugin"
-apply plugin: "org.grails.grails-gsp"
-apply plugin: 'io.spring.dependency-management'
-apply plugin: 'maven-publish'
-
-
-
-ext {
-    grailsVersion = project.grailsVersion
-    gradleWrapperVersion = project.gradleWrapperVersion
-}
-
-sourceCompatibility = 1.8
-targetCompatibility = 1.8
+version = "8.0.0-SNAPSHOT"
+group = "org.grails.plugins"
 
 repositories {
-    mavenLocal()
     mavenCentral()
-    maven { url "https://repo.grails.org/grails/core" }
-}
-
-dependencyManagement {
-    imports {
-        mavenBom "org.grails:grails-bom:$grailsVersion"
-    }
-    applyMavenExclusions false
+    maven { url = 'https://repo.grails.org/grails/restricted' }
+    maven { url = 'https://repository.apache.org/content/groups/staging' }
 }
 
 dependencies {
-    provided 'org.springframework.boot:spring-boot-starter-logging'
-    provided "org.springframework.boot:spring-boot-starter-actuator"
-    provided "org.springframework.boot:spring-boot-autoconfigure"
-    provided "org.springframework.boot:spring-boot-starter-tomcat"
-    profile "org.grails.profiles:web:3.1.7"
-
-    provided "org.grails:grails-web-boot"
-    provided "org.grails:grails-dependencies"
-    provided 'javax.servlet:javax.servlet-api:3.1.0'
-
-    testCompile "org.grails:grails-plugin-testing"
-
-    console "org.grails:grails-console"
-    compile "net.sf.dozer:dozer:5.1", {
-        // Because I'm including Dozer as a compile dependency (as opposed
-        // to a runtime one), I have to exclude the 'provided' transitive
-        // dependencies. I also exclude commons-logging.
+    profile "org.apache.grails.profiles:plugin"
+    implementation platform("org.apache.grails:grails-bom:$grailsVersion")
+    implementation "org.apache.grails:grails-core"
+    implementation "org.apache.grails:grails-data-hibernate5"
+    implementation "org.apache.grails:grails-web-boot"
+    implementation "org.apache.grails:grails-logging"
+    implementation "org.springframework.boot:spring-boot-autoconfigure"
+    api("net.sf.dozer:dozer:5.1") {
         exclude module: "commons-logging"
         exclude module: "spring"
         exclude module: "xmlbeans"
         exclude module: "xmlbeans-xpath"
     }
+    testImplementation "org.apache.grails:grails-testing-support-datamapping"
+    testImplementation "org.spockframework:spock-core"
 }
 
+compileJava.options.release = 21
 
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
 
-//can not be moved to parent project because dependencyManagement node will not be removed in that case
 publishing {
     publications {
         mavenJava(MavenPublication) {
-            //required in order to remove all dependencies without version from pom
-            pom.withXml {
-                Node pomNode = asNode()
-                pomNode.dependencyManagement.replaceNode {}
-                pomNode.dependencies.dependency.findAll {
-                    it.version.text().isEmpty()
-                }.each {
-                    it.replaceNode {}
-                }
-            }
             from components.java
         }
     }
+    repositories {
+        maven {
+            name = 'abz'
+            url = version.endsWith('SNAPSHOT') ?
+                    'https://artifactory.abz-reporting.com/artifactory/plugins-snapshot-local' :
+                    'https://artifactory.abz-reporting.com/artifactory/plugins-release-local'
+            credentials {
+                username = findProperty('abzLdapUser')
+                password = findProperty('abzLdapPassword')
+            }
+        }
+    }
 }
-
-wrapper { gradleVersion = project.ext.gradleWrapperVersion }
