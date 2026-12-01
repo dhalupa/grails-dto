@@ -2,8 +2,6 @@ buildscript {
     repositories {
         mavenCentral()
         maven { url = 'https://repo.grails.org/grails/restricted' }
-        // Grails 8.0.0-RC1 is only in the Apache staging repository
-        maven { url = 'https://repository.apache.org/content/groups/staging' }
     }
     dependencies { // Not Published to Gradle Plugin Portal
         classpath platform("org.apache.grails:grails-bom:$grailsVersion")
@@ -19,13 +17,12 @@ plugins {
 
 apply plugin: "org.apache.grails.gradle.grails-plugin"
 
-version = "8.0.0-SNAPSHOT"
+version = "8.0.0"
 group = "org.grails.plugins"
 
 repositories {
     mavenCentral()
     maven { url = 'https://repo.grails.org/grails/restricted' }
-    maven { url = 'https://repository.apache.org/content/groups/staging' }
 }
 
 dependencies {
