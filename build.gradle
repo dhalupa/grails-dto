@@ -17,7 +17,7 @@ plugins {
 
 apply plugin: "org.apache.grails.gradle.grails-plugin"
 
-version = "8.0.0"
+version = "8.0.1-SNAPSHOT"
 group = "org.grails.plugins"
 
 repositories {
